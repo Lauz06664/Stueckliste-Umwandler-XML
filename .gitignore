@@ -1,0 +1,16 @@
+# Erzeugte Daten und Laufzeitdateien nicht einchecken
+**/Parts/*
+**/Bom/*
+**/Bom_Ges/*
+**/St*ckliste/*
+!**/Parts/.gitkeep
+!**/Bom/.gitkeep
+!**/Bom_Ges/.gitkeep
+!**/St*ckliste/.gitkeep
+**/Fehler/
+*.xls
+*.xlsx
+*.xlsm
+**/Technik/Protokoll.log
+**/Technik/Skripte/watcher.pid
+.claude/
