@@ -20,6 +20,7 @@ Umgesetzt in reinem Windows PowerShell 5.1. Excel und Python müssen nicht insta
 | `Stopp.cmd` | Überwachung beenden |
 | `Autostart.cmd` | Start bei der Windows-Anmeldung einrichten (Verknüpfung im Autostart-Ordner) und sofort starten |
 | `Autostart-Stop.cmd` | Autostart wieder entfernen |
+| `Clear.cmd` | Alle erzeugten Dateien aus `Parts`, `Bom` und `Bom_Ges` löschen. Die Excel in `Stückliste\` bleibt erhalten. |
 | `Protokoll.log` | Protokoll aller Verarbeitungen |
 | `Skripte\` | Die eigentliche Logik (`Export-Stueckliste.ps1`, `Watch-Ordner.ps1`) |
 
