@@ -69,10 +69,11 @@ Die Nummern sind so aufgebaut: Projekt (6 Ziffern) – Bauteil (6 Ziffern) – T
 | `Ø65x15` | 65 | 65 | 15 | Durchmesser zählt doppelt |
 | `Ø10h9x50` | 10 | 10 | 50 | Toleranzen entfallen |
 | `M20x90` | 20 | 20 | 90 | Gewinde wie Durchmesser |
+| `25g6x175` | 175 | 25 | 25 | Rundteil ohne Ø, erkannt an der Passung (g6, h9 …) |
 | `75x25h11x14h11` | 75 | 25 | 14 | |
 | `l=50.5` / `50 lang` | 50.5 / 50 | | | |
 | `Art.Nr.: 174397` | | | | → `HERSTELLERNUMMER` = `174397` |
-| `6002-2RSR` (kein Maß) | | | | → `HERSTELLERNUMMER` |
+| `6002-2RSR` (kein Maß) | | | | → `HERSTELLERNUMMER` **und** `ABMESSUNG` |
 
 **Zuordnung der Excel-Spalten**
 
@@ -85,7 +86,7 @@ Die Nummern sind so aufgebaut: Projekt (6 Ziffern) – Bauteil (6 Ziffern) – T
 | Norm | `NORM` |
 | Stückgewicht | `GEWICHT` |
 | OFL | `OBERFLAECHE` |
-| Ind. | `INDEX` / `VERSION` |
+| Ind. | `ZG_VERSION` (Parts) / `INDEX` (Bom, Bom_Ges) |
 | Menge | `qty` |
 
 **Feste Werte**

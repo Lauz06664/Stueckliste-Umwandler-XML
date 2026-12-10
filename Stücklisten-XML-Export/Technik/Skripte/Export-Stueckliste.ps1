@@ -311,7 +311,7 @@ function Read-XlsxBlatt {
 # Fertigmass -> DIM1..3 / HERSTELLERNUMMER
 # ---------------------------------------------------------------------------
 function ConvertFrom-Fertigmass([string]$Text) {
-    $erg = [ordered]@{ DIM1 = ''; DIM2 = ''; DIM3 = ''; Herstellernummer = ''; Gesamt = '' }
+    $erg = [ordered]@{ DIM1 = ''; DIM2 = ''; DIM3 = ''; Herstellernummer = ''; Abmessung = ''; Gesamt = '' }
     $t = ConvertTo-Text $Text
     if ($t -eq '') { return $erg }
 
@@ -325,7 +325,9 @@ function ConvertFrom-Fertigmass([string]$Text) {
     $s = $s.Replace($script:CH_MAL, 'x').Replace('X', 'x').Replace('*', 'x')
     $toleranz = '^(?:[A-Za-z]{1,2}\d{1,2}|[' + $script:CH_PM + '+\-]\s*\d+(?:[.,]\d+)?(?:\s*/\s*[+\-]\s*\d+(?:[.,]\d+)?)?)$'
 
-    $werte = New-Object System.Collections.Generic.List[string]
+    $passung = '^[A-Za-z]{1,2}\d{1,2}$'   # ISO-Passung wie g6, h9, H7
+
+    $teile = New-Object System.Collections.Generic.List[object]
     $ok = $true
     foreach ($teil in ($s -split 'x')) {
         $p = $teil.Trim()
@@ -340,14 +342,28 @@ function ConvertFrom-Fertigmass([string]$Text) {
         $zahl = $Matches[1] -replace ',', '.'
         $rest = $p.Substring($Matches[1].Length).Trim()
         if ($rest -ne '' -and $rest -notmatch $toleranz) { $ok = $false; break }   # z.B. "6002-2RSR"
-        $werte.Add($zahl)
-        if ($durchmesser) { $werte.Add($zahl) }  # Durchmesser 65 x 15 -> 65 x 65 x 15
+        $teile.Add([pscustomobject]@{ Zahl = $zahl; Durchmesser = $durchmesser; Passung = ($rest -match $passung) })
     }
 
-    if (-not $ok -or $werte.Count -eq 0) {
-        # kein Mass (z.B. Lagerbezeichnung "6002-2RSR") -> Herstellernummer
+    if (-not $ok -or $teile.Count -eq 0) {
+        # kein Mass (z.B. Lagerbezeichnung "6002-2RSR") -> Herstellernummer UND Abmessung
         $erg.Herstellernummer = $t
+        $erg.Abmessung = $t
         return $erg
+    }
+
+    $werte = New-Object System.Collections.Generic.List[string]
+    $mitPassung = @($teile | Where-Object { $_.Passung })
+    if ($teile.Count -eq 2 -and -not ($teile | Where-Object { $_.Durchmesser }) -and $mitPassung.Count -eq 1) {
+        # Rundteil ohne Durchmesser-Zeichen, erkennbar an der Passung: "25g6x175" -> 175 x 25 x 25
+        $d = $mitPassung[0].Zahl
+        $l = @($teile | Where-Object { -not $_.Passung })[0].Zahl
+        $werte.Add($l); $werte.Add($d); $werte.Add($d)
+    } else {
+        foreach ($tp in $teile) {
+            $werte.Add($tp.Zahl)
+            if ($tp.Durchmesser) { $werte.Add($tp.Zahl) }  # Durchmesser 65 x 15 -> 65 x 65 x 15
+        }
     }
     if ($werte.Count -ge 1) { $erg.DIM1 = $werte[0] }
     if ($werte.Count -ge 2) { $erg.DIM2 = $werte[1] }
@@ -449,6 +465,7 @@ function Read-Stueckliste {
             Ben2             = Get-Zelle $z $sp.Ben2
             Hersteller       = Get-Zelle $z $sp.Hersteller
             Herstellernummer = $mass.Herstellernummer
+            Abmessung        = $mass.Abmessung
             DIM1             = $mass.DIM1
             DIM2             = $mass.DIM2
             DIM3             = $mass.DIM3
@@ -493,7 +510,7 @@ function Read-Stueckliste {
 
     $haupt = [pscustomobject]@{
         TeilNr = $hbg; ElternNr = $null; ArtikelNr = "$projekt-$hbg"; Ind = ConvertTo-Text $kopf.Index
-        Menge = 1.0; Ben1 = ConvertTo-Text $kopf.Bezeichnung; Ben2 = ''; Hersteller = ''; Herstellernummer = ''
+        Menge = 1.0; Ben1 = ConvertTo-Text $kopf.Bezeichnung; Ben2 = ''; Hersteller = ''; Herstellernummer = ''; Abmessung = ''
         DIM1 = ''; DIM2 = ''; DIM3 = ''; Abmessungen = ''; Werkstoff = ''; Norm = ''
         Gewicht = ConvertTo-Text $kopf.Gewicht; OFL = ''; Vorlage = 'MBG'; IstBaugruppe = $true
         Kinder = @($positionen | Where-Object { -not $_.ElternNr })
@@ -519,7 +536,7 @@ function New-PartsXml($Pos) {
         CLASSNAME = 'MASTERDATA'; CLASSTYP = '$PARTDESC'
         MATERIAL = $Pos.Werkstoff; NAME = $Pos.ArtikelNr; NORM = $Pos.Norm; OBERFLAECHE = $Pos.OFL
         PART_ASSEMBLY = $(if ($Pos.IstBaugruppe) { 'true' } else { 'false' })
-        VERSION = $Pos.Ind; VORLAGETEIL = $Pos.Vorlage
+        ZG_VERSION = $Pos.Ind; VORLAGETEIL = $Pos.Vorlage; ABMESSUNG = $Pos.Abmessung
         DESCRIPTION = $Pos.Ben1; DESCRIPTION2 = $Pos.Ben2
     }
     $sb = New-Object System.Text.StringBuilder
@@ -552,12 +569,12 @@ function Get-TopWerte($Pos, $Ctx) {
         'DIM2_DIM2' = $Pos.DIM2; 'SolidPower_bom_part_attributes_DIM2_DIM2' = $Pos.DIM2
         'DIM3_DIM3' = $Pos.DIM3; 'SolidPower_bom_part_attributes_DIM3_DIM3' = $Pos.DIM3
         'INDEX_INDEX'     = $Pos.Ind
-        'VERSION_VERSION' = $Pos.Ind
         'VORZUGSTEIL_VORZUGSTEIL'         = 'N'; 'SolidPower_bom_part_attributes_VORZUGSTEIL_VORZUGSTEIL'         = 'N'
         'VERSCHLEISSTEIL_VERSCHLEISSTEIL' = 'N'; 'SolidPower_bom_part_attributes_VERSCHLEISSTEIL_VERSCHLEISSTEIL' = 'N'
         'ERSATZTEIL_ERSATZTEIL'           = 'N'; 'SolidPower_bom_part_attributes_ERSATZTEIL_ERSATZTEIL'           = 'N'
         'NORM_NORM'                         = $Pos.Norm
         'HERSTELLERNUMMER_HERSTELLERNUMMER' = $Pos.Herstellernummer
+        'ABMESSUNG_ABMESSUNG'               = $Pos.Abmessung
         'HERSTELLER_HERSTELLER'             = $Pos.Hersteller
         'OBERFLAECHE_OBERFLAECHE'           = $Pos.OFL
         'WERKSTOFF_WERKSTOFF'               = $Pos.Werkstoff
@@ -569,11 +586,11 @@ function Get-TopWerte($Pos, $Ctx) {
 
 function Get-KomponentenWerte($Pos, [double]$Menge) {
     return @{
-        ARTIKELNR = $Pos.ArtikelNr; VERSION = $Pos.Ind; INDEX = $Pos.Ind; VORLAGETEIL = $Pos.Vorlage
+        ARTIKELNR = $Pos.ArtikelNr; INDEX = $Pos.Ind; VORLAGETEIL = $Pos.Vorlage
         BEZEICHNUNG = $Pos.Ben1; BEZEICHNUNG2 = $Pos.Ben2
         DIM1 = $Pos.DIM1; DIM2 = $Pos.DIM2; DIM3 = $Pos.DIM3
         WERKSTOFF = $Pos.Werkstoff; GEWICHT = $Pos.Gewicht; OBERFLAECHE = $Pos.OFL
-        HERSTELLER = $Pos.Hersteller; HERSTELLERNUMMER = $Pos.Herstellernummer; NORM = $Pos.Norm
+        HERSTELLER = $Pos.Hersteller; HERSTELLERNUMMER = $Pos.Herstellernummer; ABMESSUNG = $Pos.Abmessung; NORM = $Pos.Norm
         ERSATZTEIL = 'N'; VERSCHLEISSTEIL = 'N'; VORZUGSTEIL = 'N'
         TOTAL_DIMENSIONS   = $Pos.Abmessungen
         BEZEICHNUNG_OR_ID  = $(if ($Pos.Ben1) { $Pos.Ben1 } else { $Pos.ArtikelNr })
