@@ -21,7 +21,7 @@ Umgesetzt in reinem Windows PowerShell 5.1. Excel und Python müssen nicht insta
 | `Autostart.cmd` | Start bei der Windows-Anmeldung einrichten (Verknüpfung im Autostart-Ordner) und sofort starten |
 | `Autostart-Stop.cmd` | Autostart wieder entfernen |
 | `Clear.cmd` | Alle erzeugten Dateien aus `Parts`, `Bom` und `Bom_Ges` löschen. Die Excel in `Stückliste\` bleibt erhalten. |
-| `Protokoll.log` | Protokoll aller Verarbeitungen |
+| `Protokolle\` | Bei jedem Start der Überwachung eine neue Logdatei mit Datum und Uhrzeit als Name, z. B. `2026-12-10_21-25-03.log`. Stopp und Clear schreiben in die aktuelle Datei. |
 | `Skripte\` | Die eigentliche Logik (`Export-Stueckliste.ps1`, `Watch-Ordner.ps1`) |
 
 Manueller Einzelaufruf, ohne Überwachung:
@@ -98,4 +98,4 @@ Die Nummern sind so aufgebaut: Projekt (6 Ziffern) – Bauteil (6 Ziffern) – T
 
 Alle CAD- und Systemfelder (`ELID`, `DB-*`, `TS-SD-*`, Zeitstempel …) bleiben leer.
 
-Positionen mit Auffälligkeiten erzeugen Hinweise. Das sind z. B. eine fehlende Menge oder ein Teil ohne zugehörige Baugruppe. Die Hinweise landen im Protokoll und in `Stückliste\<Name>_Hinweise.txt`.
+Positionen mit Auffälligkeiten erzeugen Hinweise. Das sind z. B. eine fehlende Menge oder ein Teil ohne zugehörige Baugruppe. Die Hinweise landen in der aktuellen Logdatei in `Technik\Protokolle\` und in `Stückliste\<Name>_Hinweise.txt`.

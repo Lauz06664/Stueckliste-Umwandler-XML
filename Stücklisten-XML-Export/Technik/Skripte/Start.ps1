@@ -22,5 +22,5 @@ if ($laeuft) {
     "Ueberwachung gestartet (PID $($laeuft.ProcessId))."
     "Excel-Stuecklisten einfach in diesen Ordner legen: $($script:Wurzel)"
 } else {
-    "FEHLER: Die Ueberwachung konnte nicht gestartet werden. Siehe $($script:LogDatei)"
+    "FEHLER: Die Ueberwachung konnte nicht gestartet werden. Siehe Protokolle in $($script:ProtokollOrdner)"
 }

@@ -4,7 +4,7 @@
       - XMLs erzeugen (Parts, Bom, Bom_Ges), alte Daten vorher loeschen
       - Excel nach "Stueckliste\" verschieben
       - bei Fehlern: Excel nach "Fehler\" verschieben + .log mit Fehlerbeschreibung
-    Protokoll: Technik\Protokoll.log
+    Protokoll: bei jedem Start eine neue Datei Technik\Protokolle\<Datum_Uhrzeit>.log
 
     Nicht direkt starten - dafuer Technik\Start.cmd verwenden.
 #>
@@ -14,9 +14,10 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Gemeinsam.ps1')
 . (Join-Path $PSScriptRoot 'Export-Stueckliste.ps1')
 
+$script:LogDatei = $null   # wird nach erfolgreichem Start auf die neue Logdatei gesetzt
+
 function Write-Log([string]$Text) {
-    $zeile = '{0:yyyy-MM-dd HH:mm:ss}  {1}' -f (Get-Date), $Text
-    try { Add-Content -LiteralPath $script:LogDatei -Value $zeile -Encoding UTF8 } catch { }
+    Write-Protokoll $Text $script:LogDatei
 }
 
 function Test-DateiFrei([string]$Pfad) {
@@ -68,6 +69,7 @@ $hatMutex = $false
 try { $hatMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $hatMutex = $true }
 if (-not $hatMutex) { Write-Log 'Ueberwachung laeuft bereits - zweiter Start beendet.'; exit 0 }
 
+$script:LogDatei = New-Protokoll
 Set-Content -LiteralPath $script:PidDatei -Value $PID -Encoding ASCII
 foreach ($name in $script:OrdnerStueckliste, $script:OrdnerParts, $script:OrdnerBom, $script:OrdnerBomGes) {
     $o = Join-Path $script:Wurzel $name

@@ -8,5 +8,5 @@ if (-not $laeuft) {
 }
 Stop-Process -Id $laeuft.ProcessId -Force
 Remove-Item -LiteralPath $script:PidDatei -Force -ErrorAction SilentlyContinue
-Add-Content -LiteralPath $script:LogDatei -Value ('{0:yyyy-MM-dd HH:mm:ss}  Ueberwachung per Stopp beendet (PID {1}).' -f (Get-Date), $laeuft.ProcessId) -Encoding UTF8
+Write-Protokoll ("Ueberwachung per Stopp beendet (PID $($laeuft.ProcessId)).")
 "Ueberwachung beendet (PID $($laeuft.ProcessId))."

@@ -11,4 +11,4 @@ foreach ($name in 'Parts', 'Bom', 'Bom_Ges') {
     "{0,-8} {1} Dateien geloescht" -f $name, $dateien.Count
     $gesamt += $dateien.Count
 }
-Add-Content -LiteralPath $script:LogDatei -Value ('{0:yyyy-MM-dd HH:mm:ss}  Clear: {1} Dateien aus Parts, Bom und Bom_Ges geloescht.' -f (Get-Date), $gesamt) -Encoding UTF8
+Write-Protokoll ("Clear: $gesamt Dateien aus Parts, Bom und Bom_Ges geloescht.")

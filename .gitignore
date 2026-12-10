@@ -12,5 +12,6 @@
 *.xlsx
 *.xlsm
 **/Technik/Protokoll.log
+**/Technik/Protokolle/
 **/Technik/Skripte/watcher.pid
 .claude/
